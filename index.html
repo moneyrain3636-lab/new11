@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>통합 문장 구조 실전 훈련소</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Pretendard', 'Malgun Gothic', sans-serif; background-color: #f8fafc; color: #1e293b; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        .quiz-container { background-color: #ffffff; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); padding: 40px; width: 100%; max-width: 800px; position: relative; }
+        #set-selection { text-align: center; }
+        .set-btn { background-color: #f1f5f9; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; font-size: 1.2em; font-weight: bold; color: #1e40af; cursor: pointer; transition: all 0.2s; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .set-btn:hover { background-color: #e2e8f0; border-color: #cbd5e0; transform: translateY(-2px); }
+        .set-btn.all-btn { background-color: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+        .set-desc { font-size: 0.8em; color: #ef4444; font-weight: bold; background-color: #fee2e2; padding: 4px 10px; border-radius: 20px;}
+        #quiz-screen, #result-screen { display: none; }
+        .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .question-type { font-size: 1.05em; color: #ffffff; background-color: #3b82f6; padding: 8px 18px; border-radius: 20px; font-weight: 700; }
+        .timer-wrapper { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .time-text { font-size: 1.5em; font-weight: 800; color: #0f172a; min-width: 50px; }
+        .timer-container { flex-grow: 1; height: 10px; background-color: #e2e8f0; border-radius: 5px; overflow: hidden; }
+        .timer-bar { height: 100%; background-color: #10b981; width: 100%; transition: width 1s linear; }
+        .instruction-text { font-size: 1.3em; font-weight: 700; margin-bottom: 20px; color: #1e293b; text-align: center; line-height: 1.4; }
+        .sentence-container { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px; margin-bottom: 30px; padding: 25px 20px 15px 20px; background-color: #f8fafc; border-radius: 15px; border: 2px dashed #cbd5e0; min-height: 90px; }
+        .word-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .word-btn { background-color: #ffffff; border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 20px; font-size: 1.4em; font-weight: 700; color: #334155; cursor: pointer; transition: all 0.2s; }
+        .word-btn.selected { background-color: #dbeafe; border-color: #2563eb; color: #1d4ed8; }
+        .word-btn.correct { background-color: #10b981 !important; color: white !important; border-color: #059669 !important; }
+        .word-btn.wrong { background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important; }
+        .word-tag { font-size: 0.85em; color: #94a3b8; font-weight: 700; opacity: 0; transition: opacity 0.4s ease; height: 1.2em; text-align: center; }
+        .show-tags .word-tag { opacity: 1; }
+        .feedback-box { margin-top: 20px; display: none; padding: 20px; border-radius: 12px; font-size: 1em; line-height: 1.6; text-align: left; }
+        .exp-wrong { background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .exp-correct { background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        .feedback-label { font-weight: 800; margin-right: 8px; color: #1e293b; }
+        .feedback-item { margin-bottom: 8px; }
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        .action-btn { flex: 1; background-color: #2563eb; color: white; border: none; padding: 16px; border-radius: 12px; font-size: 1.1em; font-weight: bold; cursor: pointer; }
+        .action-btn.secondary { background-color: #64748b; }
+        .action-btn.review { background-color: #ea580c; margin-top: 10px; }
+        #next-btn { display: none; width: 100%; margin-top: 20px; }
+        #quit-btn { position: fixed; bottom: 30px; right: 30px; background-color: #ef4444; color: white; border: none; padding: 14px 24px; border-radius: 30px; font-size: 1.05em; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); display: none; z-index: 1000; }
+        .charts-wrapper { display: flex; justify-content: space-around; align-items: center; margin: 25px 0; gap: 20px; height: 220px; }
+        .chart-box { flex: 1; height: 100%; position: relative; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="set-selection">
+        <h1 style="color: #1e40af; margin-bottom: 5px;">통합 문장 구조 훈련소</h1>
+        <p style="color: #64748b; margin-bottom: 25px;">기초/심화 모두 매 테스트 10문제씩 출제됩니다.</p>
+        <div class="mode-container">
+            <button class="set-btn" onclick="startQuiz('123')">
+                <span>🌱 기초 마스터 (1,2,3형식)</span>
+                <span class="set-desc">10문제 출제</span>
+            </button>
+            <button class="set-btn all-btn" onclick="startQuiz('all')">
+                <span>🚀 심화 마스터 (1~5형식)</span>
+                <span class="set-desc" style="background-color:#dbeafe; color:#2563eb;">10문제 출제</span>
+            </button>
+            <button class="action-btn review" id="main-review-btn" onclick="startReview('cumulative')" style="display:none;">
+                📝 누적 오답 노트 복습 (<span id="wrong-count">0</span>)
+            </button>
+        </div>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="quiz-header">
+            <span class="question-type" id="q-type">유형</span>
+            <span id="q-progress" style="font-weight: bold; color: #475569;">1 / 10</span>
+        </div>
+        <div class="timer-wrapper">
+            <div class="time-text" id="time-text">15초</div>
+            <div class="timer-container"><div class="timer-bar" id="timer-bar"></div></div>
+        </div>
+        <div class="instruction-text" id="q-instruction">준비 중...</div>
+        <div class="sentence-container" id="sentence-container"></div>
+        <div id="feedback" class="feedback-box"></div>
+        <button class="action-btn" id="next-btn" onclick="nextQuestion()">다음 문제로 ➔</button>
+    </div>
+
+    <div id="result-screen" style="text-align: center;">
+        <h2 style="font-size: 2.2em; color: #1e40af; margin-bottom: 10px;" id="result-title">훈련 완료!</h2>
+        <p id="final-score" style="font-size: 1.4em; font-weight: bold; margin-bottom: 10px;"></p>
+        <div class="charts-wrapper">
+            <div class="chart-box"><canvas id="donutChart"></canvas></div>
+            <div class="chart-box"><canvas id="barChart"></canvas></div>
+        </div>
+        <div class="btn-group">
+            <button class="action-btn secondary" onclick="goToMain()">메인 메뉴로</button>
+            <button class="action-btn review" id="session-review-btn" onclick="startReview('session')">📝 이번 판 오답 다시 풀기</button>
+        </div>
+    </div>
+</div>
+
+<button id="quit-btn" onclick="quitQuiz()">종료 🚪</button>
+
+<script>
+    // --- 확장 문제 데이터 은행 (기초 마스터 10문제 보장을 위해 데이터 추가) ---
+    const rawData = [
+        { id: "S1", words: ["The", "sun", "shines", "brightly", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "태양은 밝게 빛난다.", form: "123", tasks: [{t:"주어", a:[1], r:"'The sun'이 문장의 주어입니다."}, {t:"동사", a:[2], r:"'shines'는 자동사입니다."}] },
+        { id: "S2", words: ["Birds", "sing", "in", "the", "trees", "."], tags: ["주어(명사)", "동사", "전치사", "관사", "명사", ""], translation: "새들은 나무에서 노래한다.", form: "123", tasks: [{t:"주어", a:[0], r:"주체인 Birds가 주어입니다."}] },
+        { id: "S3", words: ["He", "reads", "a", "funny", "book", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그는 재미있는 책을 읽는다.", form: "123", tasks: [{t:"목적어", a:[4], r:"읽는 대상인 book이 목적어입니다."}] },
+        { id: "S4", words: ["She", "gave", "me", "some", "water", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "한정사", "직접목적어(명사)", ""], translation: "그녀는 나에게 약간의 물을 주었다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 me가 간목입니다."}, {t:"직접목적어", a:[4], r:"준 물건인 water가 직목입니다."}] },
+        { id: "S5", words: ["The", "dog", "barked", "loudly", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "그 개는 크게 짖었다.", form: "123", tasks: [{t:"부사", a:[3], r:"동사를 수식하는 부사입니다."}] },
+        { id: "S6", words: ["We", "made", "him", "our", "leader", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "소유격", "목적격보어(명사)", ""], translation: "우리는 그를 리더로 만들었다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"목적어 him의 상태/신분을 설명합니다."}] },
+        { id: "S7", words: ["I", "saw", "him", "cross", "the", "road", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "목적격보어(동사원형)", "관사", "명사", ""], translation: "나는 그가 길을 건너는 것을 보았다.", form: "all", tasks: [{t:"목적격보어", a:[3], r:"지각동사의 보어로 동사원형이 왔습니다."}] },
+        { id: "S8", words: ["The", "coffee", "smells", "good", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "커피 향이 좋다.", form: "123", tasks: [{t:"보어", a:[3], r:"주어의 상태를 나타내는 보어입니다."}] },
+        { id: "S9", words: ["Stars", "twinkle", "at", "night", "."], tags: ["주어(명사)", "동사", "전치사", "명사", ""], translation: "별들은 밤에 반짝인다.", form: "123", tasks: [{t:"동사", a:[1], r:"반짝이다라는 뜻의 동사입니다."}] },
+        { id: "S10", words: ["Mom", "told", "us", "to", "wait", "."], tags: ["주어(명사)", "동사", "목적어(대명사)", "목적격보어(to부정사)", "목적격보어(to부정사)", ""], translation: "엄마는 우리에게 기다리라고 하셨다.", form: "all", tasks: [{t:"목적격보어", a:[3,4], r:"말한 내용인 to wait가 보어입니다."}] },
+        { id: "S11", words: ["The", "flowers", "look", "beautiful", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "그 꽃들은 아름다워 보인다.", form: "123", tasks: [{t:"주어", a:[1], r:"'The flowers'가 주어입니다."}, {t:"보어", a:[3], r:"상태를 나타내는 형용사 보어입니다."}] },
+        { id: "S12", words: ["They", "arrived", "late", "."], tags: ["주어(대명사)", "동사", "부사", ""], translation: "그들은 늦게 도착했다.", form: "123", tasks: [{t:"동사", a:[1], r:"'arrived'는 자동사입니다."}, {t:"부사", a:[2], r:"때를 나타내는 부사입니다."}] },
+        { id: "S13", words: ["I", "bought", "an", "apple", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", ""], translation: "나는 사과 하나를 샀다.", form: "123", tasks: [{t:"목적어", a:[3], r:"산 대상인 apple이 목적어입니다."}] },
+        { id: "S14", words: ["He", "is", "a", "doctor", "."], tags: ["주어(대명사)", "동사", "관사", "보어(명사)", ""], translation: "그는 의사이다.", form: "123", tasks: [{t:"보어", a:[3], r:"그의 정체를 나타내는 보어입니다."}] },
+        { id: "S15", words: ["The", "cat", "sleeps", "peacefully", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "고양이가 평화롭게 잔다.", form: "123", tasks: [{t:"주어", a:[1], r:"잠자는 주체인 cat이 주어입니다."}] }
+    ];
+
+    let currentQuestions = [];
+    let qIndex = 0;
+    let score = 0;
+    let selectedIdxs = [];
+    let timer, timeLeft;
+    let sessionWrong = []; 
+    let cumulativeWrong = JSON.parse(localStorage.getItem('grammar_wrongs_fixed_v3') || "[]");
+    let isReviewMode = false;
+
+    function updateWrongUI() {
+        const count = cumulativeWrong.length;
+        document.getElementById('wrong-count').innerText = count;
+        document.getElementById('main-review-btn').style.display = count > 0 ? 'inline-block' : 'none';
+    }
+
+    function getSlideHistory() {
+        return JSON.parse(sessionStorage.getItem('quiz_slide_history') || "[]");
+    }
+
+    function saveSlideHistory(newIds) {
+        let history = getSlideHistory();
+        history.push(newIds);
+        if (history.length > 5) history.shift();
+        sessionStorage.setItem('quiz_slide_history', JSON.stringify(history));
+    }
+
+    function generatePool(mode) {
+        let slideHistory = getSlideHistory().flat();
+        let filtered = rawData.filter(item => {
+            let isCorrectMode = (mode === '123' ? item.form === '123' : true);
+            return isCorrectMode && !slideHistory.includes(item.id);
+        });
+
+        // 낼 문장이 10개 미만이면 슬라이딩 히스토리를 무시하고 가져와서 무조건 10개 보장
+        if (filtered.length < 10) filtered = rawData.filter(item => (mode === '123' ? item.form === '123' : true));
+        
+        filtered.sort(() => Math.random() - 0.5);
+        let selectedItems = filtered.slice(0, 10); // 여기서 10개만 정확히 추출
+        
+        return selectedItems.map(item => {
+            let task = item.tasks[Math.floor(Math.random() * item.tasks.length)];
+            return { ...item, targetType: task.t, answerIdxs: task.a, reason: task.r };
+        });
+    }
+
+    function startQuiz(mode) {
+        isReviewMode = false;
+        currentQuestions = generatePool(mode);
+        initSession();
+        document.getElementById('q-type').innerText = mode === '123' ? '기초 마스터' : '심화 마스터';
+        loadQuestion();
+    }
+
+    function initSession() {
+        qIndex = 0; score = 0; sessionWrong = [];
+        document.getElementById('set-selection').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        document.getElementById('quit-btn').style.display = 'block';
+    }
+
+    function loadQuestion() {
+        clearInterval(timer);
+        const q = currentQuestions[qIndex];
+        selectedIdxs = [];
+        document.getElementById('q-progress').innerText = `${qIndex + 1} / ${currentQuestions.length}`;
+        document.getElementById('q-instruction').innerHTML = `다음 문장에서 <b style="color:#2563eb;">[${q.targetType}]</b>를 찾아 누르세요.`;
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const container = document.getElementById('sentence-container');
+        container.innerHTML = '';
+        container.classList.remove('show-tags');
+
+        q.words.forEach((word, i) => {
+            if (word === ".") {
+                const dot = document.createElement('div');
+                dot.innerText = "."; dot.style.fontSize = "1.5em"; dot.style.fontWeight = "bold";
+                container.appendChild(dot); return;
+            }
+            const wrapper = document.createElement('div');
+            wrapper.className = 'word-wrapper';
+            const btn = document.createElement('button');
+            btn.className = 'word-btn'; btn.innerText = word;
+            btn.onclick = () => selectWord(i, btn);
+            const tag = document.createElement('div');
+            tag.className = 'word-tag'; tag.innerText = q.tags[i];
+            wrapper.appendChild(btn); wrapper.appendChild(tag);
+            container.appendChild(wrapper);
+        });
+        startTimer();
+    }
+
+    function selectWord(idx, btn) {
+        if (document.getElementById('sentence-container').classList.contains('show-tags')) return;
+        if (selectedIdxs.includes(idx)) {
+            selectedIdxs = selectedIdxs.filter(i => i !== idx);
+            btn.classList.remove('selected');
+        } else {
+            selectedIdxs.push(idx);
+            btn.classList.add('selected');
+        }
+        if (selectedIdxs.length === currentQuestions[qIndex].answerIdxs.length) checkAnswer();
+    }
+
+    function startTimer() {
+        timeLeft = 15;
+        const bar = document.getElementById('timer-bar');
+        const text = document.getElementById('time-text');
+        timer = setInterval(() => {
+            timeLeft--; text.innerText = timeLeft + "초";
+            bar.style.width = (timeLeft / 15) * 100 + "%";
+            if (timeLeft <= 0) { clearInterval(timer); checkAnswer(true); }
+        }, 1000);
+    }
+
+    function checkAnswer(isTimeout = false) {
+        clearInterval(timer);
+        const q = currentQuestions[qIndex];
+        const container = document.getElementById('sentence-container');
+        container.classList.add('show-tags');
+        const isCorrect = !isTimeout && q.answerIdxs.every(idx => selectedIdxs.includes(idx)) && q.answerIdxs.length === selectedIdxs.length;
+
+        const btns = container.querySelectorAll('.word-btn');
+        let btnCounter = 0;
+        q.words.forEach((w, i) => {
+            if (w === ".") return;
+            const b = btns[btnCounter++];
+            if (q.answerIdxs.includes(i)) b.classList.add('correct');
+            else if (selectedIdxs.includes(i)) b.classList.add('wrong');
+            b.disabled = true;
+        });
+
+        const feedback = document.getElementById('feedback');
+        feedback.style.display = 'block';
+        if (isCorrect) {
+            score++;
+            feedback.className = 'feedback-box exp-correct';
+            feedback.innerHTML = `<div class="feedback-item"><span class="feedback-label">✓ 해석:</span> ${q.translation}</div><div class="feedback-item"><span class="feedback-label">✓ 이유:</span> ${q.reason}</div>`;
+            cumulativeWrong = cumulativeWrong.filter(w => !(w.id === q.id && w.targetType === q.targetType));
+            localStorage.setItem('grammar_wrongs_fixed_v3', JSON.stringify(cumulativeWrong));
+        } else {
+            if(!isReviewMode) sessionWrong.push(q);
+            if (!cumulativeWrong.find(w => w.id === q.id && w.targetType === q.targetType)) {
+                cumulativeWrong.push(q);
+                localStorage.setItem('grammar_wrongs_fixed_v3', JSON.stringify(cumulativeWrong));
+            }
+            feedback.className = 'feedback-box exp-wrong';
+            const correctWords = q.answerIdxs.map(idx => q.words[idx]).join(' ');
+            feedback.innerHTML = `<div class="feedback-item"><span class="feedback-label">✗ 해석:</span> ${q.translation}</div><div class="feedback-item" style="color:#dc2626;"><span class="feedback-label" style="color:#dc2626;">✗ 정답:</span> ${correctWords}</div><div class="feedback-item"><span class="feedback-label">✗ 이유:</span> ${q.reason}</div>`;
+        }
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        qIndex++;
+        if (qIndex < currentQuestions.length) loadQuestion();
+        else showResult();
+    }
+
+    function showResult() {
+        if (!isReviewMode && currentQuestions.length === 10) saveSlideHistory(currentQuestions.map(q => q.id));
+        
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('quit-btn').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        
+        // 통계 텍스트 수정
+        const totalCount = currentQuestions.length;
+        document.getElementById('final-score').innerText = isReviewMode ? `총 ${totalCount}문제 중 ${score}문제 정답!` : `총 10문제 중에서 ${score}문제 정답!`;
+        
+        document.getElementById('session-review-btn').style.display = (!isReviewMode && sessionWrong.length > 0) ? 'inline-block' : 'none';
+        renderCharts(score, totalCount - score);
+        updateWrongUI();
+    }
+
+    function startReview(type) {
+        if (type === 'session') {
+            currentQuestions = [...sessionWrong];
+            isReviewMode = true;
+        } else {
+            currentQuestions = [...cumulativeWrong];
+            isReviewMode = true;
+        }
+        initSession();
+        document.getElementById('q-type').innerText = type === 'session' ? '이번 판 오답 복습' : '누적 오답 노트';
+        loadQuestion();
+    }
+
+    function goToMain() {
+        clearInterval(timer);
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('quit-btn').style.display = 'none';
+        document.getElementById('set-selection').style.display = 'block';
+        updateWrongUI();
+    }
+
+    function quitQuiz() { goToMain(); }
+
+    function renderCharts(c, w) {
+        const dCtx = document.getElementById('donutChart').getContext('2d');
+        const bCtx = document.getElementById('barChart').getContext('2d');
+        if (window.chart1) window.chart1.destroy();
+        if (window.chart2) window.chart2.destroy();
+        window.chart1 = new Chart(dCtx, { type: 'doughnut', data: { labels: ['정답', '오답'], datasets: [{ data: [c, w], backgroundColor: ['#10b981', '#ef4444'] }] } });
+        window.chart2 = new Chart(bCtx, { type: 'bar', data: { labels: ['정답', '오답'], datasets: [{ label: '결과', data: [c, w], backgroundColor: ['#10b981', '#ef4444'] }] }, options: { scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+    }
+
+    updateWrongUI();
+</script>
+</body>
+</html>
